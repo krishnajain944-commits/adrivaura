@@ -1,74 +1,56 @@
 import { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-
-import Navbar       from './components/Navbar'
-import Footer       from './components/Footer'
-import StarField    from './components/StarField'
-import CustomCursor from './components/CustomCursor'
-
-import HomePage      from './pages/HomePage'
-import ServicesPage  from './pages/ServicesPage'
-import AboutPage     from './pages/AboutPage'
-import PortfolioPage from './pages/PortfolioPage'
-import ReviewsPage   from './pages/ReviewsPage'
-import ContactPage   from './pages/ContactPage'
-
-const pageVariants = {
-  initial: { opacity: 0, y: 22 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] } },
-  exit:    { opacity: 0, y: -18, transition: { duration: 0.3 } },
-}
-
-function AnimatedRoutes({ darkMode }) {
-  const location = useLocation()
-
-  return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/"          element={<motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit"><HomePage      darkMode={darkMode} /></motion.div>} />
-        <Route path="/services"  element={<motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit"><ServicesPage  /></motion.div>} />
-        <Route path="/about"     element={<motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit"><AboutPage     /></motion.div>} />
-        <Route path="/portfolio" element={<motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit"><PortfolioPage /></motion.div>} />
-        <Route path="/reviews"   element={<motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit"><ReviewsPage   /></motion.div>} />
-        <Route path="/contact"   element={<motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit"><ContactPage   /></motion.div>} />
-      </Routes>
-    </AnimatePresence>
-  )
-}
-
-function AppContent() {
-  const [darkMode, setDarkMode] = useState(true)
-
-  useEffect(() => {
-    document.body.classList.toggle('light-mode', !darkMode)
-  }, [darkMode])
-
-  return (
-    <div style={{
-      background: darkMode
-        ? 'linear-gradient(180deg, #05070D 0%, #0B0F1A 40%, #080B14 70%, #05070D 100%)'
-        : 'linear-gradient(180deg, #F3EEFF 0%, #EAE0FF 40%, #EDE6FF 70%, #F3EEFF 100%)',
-      minHeight: '100vh',
-      transition: 'background 0.5s ease',
-    }}>
-      <StarField darkMode={darkMode} />
-      <CustomCursor />
-      <Navbar darkMode={darkMode} setDarkMode={setDarkMode} />
-
-      <main style={{ position: 'relative', zIndex: 1 }}>
-        <AnimatedRoutes darkMode={darkMode} />
-      </main>
-
-      <Footer darkMode={darkMode} />
-    </div>
-  )
-}
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import Navbar from './components/Navbar'
+import Footer from './components/Footer'
+import CustomCursor from './components/Customcursor'
+import Loader from './components/Loader'
+import ParticleField from './components/ParticleField'
+import Home from './pages/Home'
+import Services from './pages/Services'
+import About from './pages/About'
+import Blog from './pages/Blog'
+import Reviews from './pages/Reviews'
+import Contact from './pages/Contact'
+import ScrollToTop from './components/ScrollToTop'
 
 export default function App() {
+  const [loading, setLoading] = useState(true)
+  const [theme, setTheme]     = useState('dark')
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 3200)
+    return () => clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    if (theme === 'light') {
+      document.documentElement.classList.add('light')
+    } else {
+      document.documentElement.classList.remove('light')
+    }
+  }, [theme])
+
   return (
-    <BrowserRouter>
-      <AppContent />
-    </BrowserRouter>
+    <div>
+      <CustomCursor />
+      <ParticleField theme={theme} />
+      {loading ? (
+        <Loader onComplete={() => setLoading(false)} />
+      ) : (
+        <Router>
+          <ScrollToTop />
+          <Navbar theme={theme} setTheme={setTheme} />
+          <Routes>
+            <Route path="/"         element={<Home theme={theme} />} />
+            <Route path="/services" element={<Services />} />
+            <Route path="/about"    element={<About />} />
+            <Route path="/blog"     element={<Blog />} />
+            <Route path="/reviews"  element={<Reviews />} />
+            <Route path="/contact"  element={<Contact />} />
+          </Routes>
+          <Footer />
+        </Router>
+      )}
+    </div>
   )
 }

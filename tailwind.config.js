@@ -4,44 +4,51 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
         'space-black': '#05070D',
         'deep-space': '#0B0F1A',
         'neon-purple': '#8A2BE2',
-        'neon-light': '#A855F7',
+        'light-purple': '#A855F7',
+        'cosmic-blue': '#1E3A5F',
+        'stellar-white': '#E8EAFF',
       },
       fontFamily: {
-        orbitron: ['Orbitron', 'sans-serif'],
-        rajdhani: ['Rajdhani', 'sans-serif'],
+        'display': ['"Syne"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
       },
       animation: {
-        'spin-slow': 'spin 25s linear infinite',
-        'spin-slower': 'spin 40s linear infinite',
+        'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
         'float': 'float 6s ease-in-out infinite',
-        'pulse-glow': 'pulseGlow 2.5s ease-in-out infinite',
-        'scroll-dot': 'scrollDot 2s ease-in-out infinite',
-        'bounce-y': 'bounceY 2s ease-in-out infinite',
+        'spin-slow': 'spin 20s linear infinite',
+        'shimmer': 'shimmer 2.5s linear infinite',
+        'orbit': 'orbit 12s linear infinite',
       },
       keyframes: {
+        pulseGlow: {
+          '0%, 100%': { opacity: '0.6', transform: 'scale(1)' },
+          '50%': { opacity: '1', transform: 'scale(1.05)' },
+        },
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },
           '50%': { transform: 'translateY(-20px)' },
         },
-        pulseGlow: {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(168, 85, 247, 0.4)' },
-          '50%': { boxShadow: '0 0 50px rgba(168, 85, 247, 0.9), 0 0 100px rgba(168, 85, 247, 0.4)' },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% center' },
+          '100%': { backgroundPosition: '200% center' },
         },
-        scrollDot: {
-          '0%, 100%': { transform: 'translateY(0)', opacity: '1' },
-          '50%': { transform: 'translateY(14px)', opacity: '0.2' },
+        orbit: {
+          '0%': { transform: 'rotate(0deg) translateX(120px) rotate(0deg)' },
+          '100%': { transform: 'rotate(360deg) translateX(120px) rotate(-360deg)' },
         },
-        bounceY: {
-          '0%, 100%': { transform: 'translateX(-50%) translateY(0)' },
-          '50%': { transform: 'translateX(-50%) translateY(-10px)' },
-        }
-      }
+      },
+      backgroundImage: {
+        'glow-radial': 'radial-gradient(ellipse at center, #8A2BE260 0%, transparent 70%)',
+        'space-gradient': 'linear-gradient(135deg, #05070D 0%, #0B0F1A 50%, #0D0A1A 100%)',
+      },
     },
   },
   plugins: [],

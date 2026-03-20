@@ -1,101 +1,118 @@
-import { useRef, useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 export default function CustomCursor() {
   const cursorRef = useRef(null)
-  const trailRef = useRef(null)
-  const rotRef = useRef(0)
-  const lastPos = useRef({ x: -100, y: -100 })
-  const isHovering = useRef(false)
+  const trailsRef = useRef([])
+  const posRef = useRef({ x: 0, y: 0 })
+  const velRef = useRef({ x: 0, y: 0 })
+  const prevPosRef = useRef({ x: 0, y: 0 })
+  const angleRef = useRef(0)
+  const frameRef = useRef(null)
 
   useEffect(() => {
     const cursor = cursorRef.current
-    const trail = trailRef.current
-    if (!cursor || !trail) return
+    if (!cursor) return
 
-    const onMouseMove = e => {
-      const dx = e.clientX - lastPos.current.x
-      const dy = e.clientY - lastPos.current.y
+    // Create trail dots
+    const trailCount = 12
+    const container = document.body
+    const trails = []
 
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-        rotRef.current = Math.atan2(dy, dx) * (180 / Math.PI) + 90
-        lastPos.current = { x: e.clientX, y: e.clientY }
+    for (let i = 0; i < trailCount; i++) {
+      const dot = document.createElement('div')
+      dot.style.cssText = `
+        position: fixed;
+        width: ${Math.max(3, 10 - i * 0.7)}px;
+        height: ${Math.max(3, 10 - i * 0.7)}px;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 99997;
+        transform: translate(-50%, -50%);
+        background: radial-gradient(circle, rgba(168, 85, 247, ${0.8 - i * 0.06}), transparent);
+        box-shadow: 0 0 ${6 - i * 0.4}px rgba(168, 85, 247, ${0.6 - i * 0.04});
+        top: 0; left: 0;
+        transition: opacity 0.1s;
+      `
+      container.appendChild(dot)
+      trails.push({ el: dot, x: 0, y: 0 })
+    }
+    trailsRef.current = trails
+
+    const onMove = (e) => {
+      const x = e.clientX
+      const y = e.clientY
+      velRef.current = {
+        x: x - prevPosRef.current.x,
+        y: y - prevPosRef.current.y
+      }
+      prevPosRef.current = { x, y }
+      posRef.current = { x, y }
+    }
+
+    const animate = () => {
+      const { x, y } = posRef.current
+      const { x: vx, y: vy } = velRef.current
+
+      if (cursor) {
+        cursor.style.left = x + 'px'
+        cursor.style.top = y + 'px'
+
+        // Rotate rocket based on velocity
+        const speed = Math.sqrt(vx * vx + vy * vy)
+        if (speed > 1) {
+          const targetAngle = Math.atan2(vy, vx) * (180 / Math.PI) + 90
+          angleRef.current += (targetAngle - angleRef.current) * 0.2
+        }
+        cursor.style.transform = `translate(-50%, -50%) rotate(${angleRef.current}deg) scale(${1 + speed * 0.02})`
       }
 
-      cursor.style.left = `${e.clientX}px`
-      cursor.style.top = `${e.clientY}px`
-      cursor.style.transform = `translate(-50%, -50%) rotate(${rotRef.current}deg) scale(${isHovering.current ? 1.45 : 1})`
+      // Update trails with lag
+      const tArr = trailsRef.current
+      if (tArr.length > 0) {
+        tArr[0].x += (x - tArr[0].x) * 0.35
+        tArr[0].y += (y - tArr[0].y) * 0.35
 
-      trail.style.left = `${e.clientX}px`
-      trail.style.top = `${e.clientY}px`
+        for (let i = 1; i < tArr.length; i++) {
+          tArr[i].x += (tArr[i - 1].x - tArr[i].x) * 0.5
+          tArr[i].y += (tArr[i - 1].y - tArr[i].y) * 0.5
+          tArr[i].el.style.left = tArr[i].x + 'px'
+          tArr[i].el.style.top = tArr[i].y + 'px'
+        }
+        tArr[0].el.style.left = tArr[0].x + 'px'
+        tArr[0].el.style.top = tArr[0].y + 'px'
+      }
+
+      frameRef.current = requestAnimationFrame(animate)
     }
 
-    const onEnter = () => {
-      isHovering.current = true
-      cursor.style.filter = 'drop-shadow(0 0 14px #C084FC) drop-shadow(0 0 28px #7C3AED)'
-    }
-
-    const onLeave = () => {
-      isHovering.current = false
-      cursor.style.filter = 'drop-shadow(0 0 6px #A855F7)'
-    }
-
-    const bindHoverTargets = () => {
-      document.querySelectorAll('a, button, [role="button"], input, select, textarea, label').forEach(el => {
-        el.addEventListener('mouseenter', onEnter)
-        el.addEventListener('mouseleave', onLeave)
-      })
-    }
-
-    document.addEventListener('mousemove', onMouseMove)
-    bindHoverTargets()
-
-    const observer = new MutationObserver(bindHoverTargets)
-    observer.observe(document.body, { childList: true, subtree: true })
+    window.addEventListener('mousemove', onMove)
+    frameRef.current = requestAnimationFrame(animate)
 
     return () => {
-      document.removeEventListener('mousemove', onMouseMove)
-      observer.disconnect()
+      window.removeEventListener('mousemove', onMove)
+      cancelAnimationFrame(frameRef.current)
+      trails.forEach(t => t.el.remove())
     }
   }, [])
 
   return (
-    <>
-      <div
-        ref={trailRef}
-        className="fixed pointer-events-none z-[9998]"
-        style={{
-          left: -100,
-          top: -100,
-          width: 36,
-          height: 36,
-          borderRadius: '50%',
-          border: '1px solid rgba(168, 85, 247, 0.4)',
-          transform: 'translate(-50%, -50%)',
-          transition: 'left 0.12s ease, top 0.12s ease',
-          background: 'radial-gradient(circle, rgba(168,85,247,0.06), transparent)',
-        }}
-      />
-      <div
-        ref={cursorRef}
-        className="fixed pointer-events-none z-[9999]"
-        style={{
-          left: -100,
-          top: -100,
-          transform: 'translate(-50%, -50%)',
-          filter: 'drop-shadow(0 0 6px #A855F7)',
-          transition: 'filter 0.2s ease, transform 0.06s linear',
-          willChange: 'transform',
-        }}
-      >
-        <svg width="22" height="22" viewBox="0 0 24 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 1 C12 1 7 8 7 17 L9 19 L12 20 L15 19 L17 17 C17 8 12 1 12 1Z" fill="#A855F7" stroke="#C084FC" strokeWidth="0.6"/>
-          <path d="M9 19 L7 24 L12 22 L17 24 L15 19" fill="#7C3AED"/>
-          <circle cx="12" cy="11" r="2.5" fill="white" opacity="0.9"/>
-          <circle cx="12" cy="11" r="1.2" fill="#E9D5FF"/>
-          <path d="M7 17 L4 21 L7 20 Z" fill="#9333EA" opacity="0.7"/>
-          <path d="M17 17 L20 21 L17 20 Z" fill="#9333EA" opacity="0.7"/>
-        </svg>
-      </div>
-    </>
+    <div
+      ref={cursorRef}
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '28px',
+        height: '28px',
+        pointerEvents: 'none',
+        zIndex: 99999,
+        transform: 'translate(-50%, -50%)',
+        fontSize: '24px',
+        lineHeight: 1,
+        filter: 'drop-shadow(0 0 8px rgba(168, 85, 247, 0.9))',
+      }}
+    >
+      🚀
+    </div>
   )
 }
